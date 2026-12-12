@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GOAL ZONE PRO</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101010;color:white;
+ font-family:Arial,sans-serif
+}
+header{
+ background:#e50914;padding:22px 15px;
+ text-align:center
+}
+header h1{margin:0;font-size:30px}
+header p{margin:7px 0 0}
+nav{
+ display:flex;overflow-x:auto;
+ background:#202020;position:sticky;top:0;
+ z-index:10
+}
+nav button{
+ background:none;color:white;border:0;
+ padding:16px;font-weight:bold;white-space:nowrap
+}
+nav button:hover{background:#e50914}
+.container{padding:18px}
+h2{color:#ff3038;border-left:7px solid red;padding-left:12px}
+.card{
+ background:#222;padding:16px;
+ border-radius:12px;margin:12px 0;
+ border-bottom:4px solid red
+}
+.match{
+ display:flex;justify-content:space-between;
+ align-items:center;gap:8px;
+ text-align:center
+}
+.team{flex:1;font-weight:bold}
+.score{font-size:21px;color:#ff3434;font-weight:bold}
+.status{color:#aaa;font-size:12px;margin-top:8px}
+input,select{
+ padding:13px;border:0;border-radius:8px;
+ width:100%;margin:8px 0
+}
+button.action{
+ background:#e50914;color:white;border:0;
+ padding:12px;border-radius:7px;margin:5px
+}
+.grid{
+ display:grid;grid-template-columns:1fr 1fr;
+ gap:12px
+}
+.league{
+ background:#222;padding:18px;border-radius:10px;
+ text-align:center;border-bottom:3px solid red
+}
+.hidden{display:none}
+a{color:#ff5555}
+footer{text-align:center;padding:30px;color:#aaa}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>⚽ GOAL ZONE PRO</h1>
+<p>YOUR HOME OF WORLD FOOTBALL</p>
+</header>
+
+<nav>
+<button onclick="show('home')">HOME</button>
+<button onclick="show('live')">LIVE SCORES</button>
+<button onclick="show('today')">TODAY</button>
+<button onclick="show('tomorrow')">TOMORROW</button>
+<button onclick="show('upcoming')">FIXTURES</button>
+<button onclick="show('leagues')">LEAGUES</button>
+<button onclick="show('news')">NEWS</button>
+<button onclick="show('transfers')">TRANSFERS</button>
+<button onclick="show('players')">PLAYERS</button>
+</nav>
+
+<div class="container">
+
+<section id="home">
+<h2>WELCOME TO GOAL ZONE PRO</h2>
+<div class="card">
+<h3>🌍 All Football. One Place.</h3>
+<p>Follow live scores, fixtures, leagues, transfers and football news.</p>
+</div>
+<input id="search" placeholder="🔍 Search teams or matches..."
+oninput="searchMatches()">
+<h2>🔴 LIVE MATCHES</h2>
+<div id="homeLive">Loading live matches...</div>
+<h2>📅 TODAY'S MATCHES</h2>
+<div id="homeToday">Loading fixtures...</div>
+</section>
+
+<section id="live" class="hidden">
+<h2>🔴 LIVE FOOTBALL SCORES</h2>
+<div id="liveMatches">Loading live scores...</div>
+</section>
+
+<section id="today" class="hidden">
+<h2>📅 TODAY'S MATCHES</h2>
+<div id="todayMatches"></div>
+</section>
+
+<section id="tomorrow" class="hidden">
+<h2>⏭️ TOMORROW'S MATCHES</h2>
+<div id="tomorrowMatches"></div>
+</section>
+
+<section id="upcoming" class="hidden">
+<h2>🏆 UPCOMING FIXTURES</h2>
+<div id="upcomingMatches"></div>
+</section>
+
+<section id="leagues" class="hidden">
+<h2>🏆 WORLD FOOTBALL LEAGUES</h2>
+<div class="grid">
+<div class="league">🇬🇧 Premier League</div>
+<div class="league">🇪🇸 La Liga</div>
+<div class="league">🇮🇹 Serie A</div>
+<div class="league">🇩🇪 Bundesliga</div>
+<div class="league">🇫🇷 Ligue 1</div>
+<div class="league">🌍 Champions League</div>
+</div>
+<h2>LEAGUE FIXTURES</h2>
+<div id="leagueMatches"></div>
+</section>
+
+<section id="news" class="hidden">
+<h2>📰 FOOTBALL NEWS</h2>
+<div id="newsContent">Loading football news...</div>
+</section>
+
+<section id="transfers" class="hidden">
+<h2>🔄 TRANSFER NEWS</h2>
+<div class="card">
+<h3>Latest Football Transfers</h3>
+<p>Follow transfer rumours, confirmed signings and club updates.</p>
+<a href="https://www.espn.com/soccer/transfers" target="_blank">Explore Transfer News →</a>
+</div>
+</section>
+
+<section id="players" class="hidden">
+<h2>⭐ TOP FOOTBALL PLAYERS</h2>
+<div class="grid">
+<div class="league">⚽ Neymar Jr</div>
+<div class="league">⚽ Kylian Mbappé</div>
+<div class="league">⚽ Erling Haaland</div>
+<div class="league">⚽ Lionel Messi</div>
+<div class="league">⚽ Cristiano Ronaldo</div>
+<div class="league">⚽ Lamine Yamal</div>
+<div class="league">⚽ Mohamed Salah</div>
+<div class="league">⚽ Vinícius Jr</div>
+</div>
+</section>
+
+</div>
+
+<footer>
+<h3>GOAL ZONE PRO ⚽</h3>
+<p>All Football. One Destination.</p>
+<p>© 2026 GOAL ZONE PRO</p>
+</footer>
+
+<script>
+const leagues = [
+ ["Premier League","eng.1"],
+ ["La Liga","esp.1"],
+ ["Serie A","ita.1"],
+ ["Bundesliga","ger.1"],
+ ["Ligue 1","fra.1"],
+ ["Champions League","uefa.champions"]
+];
+
+let allMatches=[];
+
+function show(id){
+ document.querySelectorAll("section").forEach(s=>s.classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+ window.scrollTo(0,0);
+}
+
+function dateString(date){
+ return date.getFullYear()+
+ String(date.getMonth()+1).padStart(2,"0")+
+ String(date.getDate()).padStart(2,"0");
+}
+
+function getDate(days){
+ let d=new Date();
+ d.setDate(d.getDate()+days);
+ return dateString(d);
+}
+
+async function getMatches(league,date){
+ const url=`https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/scoreboard?dates=${date}`;
+ const response=await fetch(url);
+ if(!response.ok) throw Error("Football data unavailable");
+ const data=await response.json();
+ return (data.events||[]).map(event=>({
+  name:event.name,
+  date:event.date,
+  status:event.status?.type?.detail||"Scheduled",
+  state:event.status?.type?.state||"pre",
+  league:leagues.find(l=>l[1]===league)?.[0]||league,
+  home:event.competitions?.[0]?.competitors?.find(t=>t.homeAway==="home"),
+  away:event.competitions?.[0]?.competitors?.find(t=>t.homeAway==="away")
+ }));
+}
+
+function render(matches){
+ if(!matches.length)
+ return '<div class="card">No matches found for this date.</div>';
+
+ return matches.map(m=>{
+ const home=m.home?.team?.displayName||"Home";
+ const away=m.away?.team?.displayName||"Away";
+ const hs=m.home?.score??"-";
+ const as=m.away?.score??"-";
+ const live=m.state==="in"?"🔴 LIVE":m.status;
+ const time=new Date(m.date).toLocaleString();
+
+ return `<div class="card">
+ <div class="status">${m.league} • ${live}</div>
+ <div class="match">
+ <div class="team">${home}</div>
+ <div class="score">${hs} - ${as}</div>
+ <div class="team">${away}</div>
+ </div>
+ <div class="status">${time}</div>
+ </div>`;
+ }).join("");
+}
+
+async function loadDate(days){
+ const date=getDate(days);
+ const results=await Promise.allSettled(
+ leagues.map(l=>getMatches(l[1],date))
+ );
+ return results.flatMap(r=>r.status==="fulfilled"?r.value:[]);
+}
+
+async function loadAll(){
+ try{
+ const [today,tomorrow,upcoming]=await Promise.all([
+ loadDate(0),loadDate(1),loadUpcoming()
+ ]);
+
+ allMatches=[...today,...tomorrow,...upcoming];
+
+ const live=today.filter(m=>m.state==="in");
+
+ document.getElementById("homeLive").innerHTML=render(live);
+ document.getElementById("liveMatches").innerHTML=render(live);
+ document.getElementById("homeToday").innerHTML=render(today);
+ document.getElementById("todayMatches").innerHTML=render(today);
+ document.getElementById("tomorrowMatches").innerHTML=render(tomorrow);
+ document.getElementById("upcomingMatches").innerHTML=render(upcoming);
+ document.getElementById("leagueMatches").innerHTML=render(today);
+
+ }catch(e){
+ document.getElementById("homeLive").innerHTML=
+ '<div class="card">Football data could not load. Check your internet connection.</div>';
+ }
+}
+
+async function loadUpcoming(){
+ let results=[];
+ for(let day=2;day<=7;day++){
+ const matches=await loadDate(day);
+ results.push(...matches);
+ }
+ return results;
+}
+
+async function loadNews(){
+ const box=document.getElementById("newsContent");
+ try{
+ const response=await fetch(
+ "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news"
+ );
+ const data=await response.json();
+ box.innerHTML=(data.articles||[]).slice(0,15).map(a=>`
+ <div class="card">
+ <h3>${a.headline||"Football News"}</h3>
+ <p>${a.description||""}</p>
+ <a href="${a.links?.web?.href||"https://www.espn.com/soccer/"}"
+ target="_blank">Read More →</a>
+ </div>`).join("")||"No news available.";
+ }catch(e){
+ box.innerHTML='<div class="card">News unavailable. Visit <a href="https://www.espn.com/soccer/">ESPN Football</a>.</div>';
+ }
+}
+
+function searchMatches(){
+ const q=document.getElementById("search").value.toLowerCase();
+ const found=allMatches.filter(m=>m.name.toLowerCase().includes(q));
+ document.getElementById("homeToday").innerHTML=render(found);
+}
+
+loadAll();
+loadNews();
+
+setInterval(loadAll,60000);
+setInterval(loadNews,300000);
+</script>
+
+</body>
+</html>
