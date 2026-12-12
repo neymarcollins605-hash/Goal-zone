@@ -1,0 +1,246 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GOAL ZONE</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#080b12;
+ color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:#151923;
+ padding:22px 15px;
+ text-align:center;
+ border-bottom:3px solid red;
+}
+header h1{
+ color:#ff3030;
+ font-size:32px;
+ margin:0;
+}
+header p{color:#bbb}
+nav{
+ display:flex;
+ overflow-x:auto;
+ background:#171c27;
+ padding:12px;
+ gap:10px;
+}
+button{
+ background:#292f3c;
+ color:white;
+ border:0;
+ padding:12px 16px;
+ border-radius:7px;
+ cursor:pointer;
+ white-space:nowrap;
+}
+button.active,button:hover{
+ background:#e51b23;
+}
+.container{padding:15px}
+h2{color:#ff3636}
+.status{
+ color:#00ed85;
+ font-size:12px;
+ font-weight:bold;
+}
+.match{
+ background:#171d29;
+ padding:16px;
+ margin:12px 0;
+ border-radius:12px;
+ border-left:4px solid #ed2525;
+}
+.league{
+ color:#ff6565;
+ font-size:13px;
+ margin-bottom:12px;
+}
+.teams{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ text-align:center;
+ gap:8px;
+}
+.team{flex:1;font-weight:bold}
+.score{
+ font-size:24px;
+ color:#fff;
+ font-weight:bold;
+}
+.time{
+ color:#00ed85;
+ font-size:13px;
+ margin-top:12px;
+ text-align:center;
+}
+footer{
+ text-align:center;
+ color:#999;
+ padding:25px;
+}
+#loading{color:#ff5555}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>⚽ GOAL ZONE</h1>
+<p>YOUR HOME OF FOOTBALL</p>
+<div class="status">● FOOTBALL UPDATES</div>
+</header>
+
+<nav>
+<button class="active" onclick="showDay(0,this)">Today</button>
+<button onclick="showDay(1,this)">Tomorrow</button>
+<button onclick="showDay(2,this)">Other Matches</button>
+<button onclick="loadMatches()">Refresh</button>
+</nav>
+
+<div class="container">
+<h2>⚡ Football Matches</h2>
+<p id="date"></p>
+<p id="loading">Loading football matches...</p>
+<div id="matches"></div>
+</div>
+
+<footer>
+<h2>GOAL ZONE</h2>
+<p>All Football. One Destination.</p>
+<p>Live scores • Fixtures • Football updates</p>
+</footer>
+
+<script>
+const leagues = [
+ {name:"Premier League",id:"eng.1"},
+ {name:"La Liga",id:"esp.1"},
+ {name:"Bundesliga",id:"ger.1"},
+ {name:"Serie A",id:"ita.1"},
+ {name:"Ligue 1",id:"fra.1"},
+ {name:"Champions League",id:"uefa.champions"},
+ {name:"Europa League",id:"uefa.europa"}
+];
+
+let selectedDay=0;
+
+function dateCode(day){
+ const d=new Date();
+ d.setDate(d.getDate()+day);
+ return d.getFullYear()+
+ String(d.getMonth()+1).padStart(2,"0")+
+ String(d.getDate()).padStart(2,"0");
+}
+
+function showDay(day,btn){
+ selectedDay=day;
+ document.querySelectorAll("nav button")
+ .forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");
+ loadMatches();
+}
+
+async function loadMatches(){
+ const output=document.getElementById("matches");
+ const loading=document.getElementById("loading");
+
+ output.innerHTML="";
+ loading.textContent="Loading matches...";
+
+ const code=dateCode(selectedDay);
+ document.getElementById("date").textContent=
+ new Date(new Date().setDate(new Date().getDate()+selectedDay))
+ .toDateString();
+
+ let found=0;
+
+ const requests=leagues.map(async league=>{
+  try{
+   const url=
+   `https://site.api.espn.com/apis/site/v2/sports/soccer/${league.id}/scoreboard?dates=${code}`;
+
+   const response=await fetch(url);
+   if(!response.ok) throw new Error("Network error");
+
+   const data=await response.json();
+
+   return (data.events||[]).map(event=>({
+    league:league.name,
+    event:event
+   }));
+  }catch(error){
+   return [];
+  }
+ });
+
+ const results=await Promise.all(requests);
+
+ results.flat().forEach(item=>{
+  const event=item.event;
+  const competition=event.competitions?.[0];
+  const competitors=competition?.competitors||[];
+
+  const home=competitors.find(t=>t.homeAway==="home");
+  const away=competitors.find(t=>t.homeAway==="away");
+
+  if(!home||!away)return;
+
+  found++;
+
+  const state=event.status?.type;
+  const isLive=state?.state==="in";
+  const isFinished=state?.completed;
+
+  const homeScore=home.score??"-";
+  const awayScore=away.score??"-";
+
+  const kickoff=event.date?
+   new Date(event.date).toLocaleTimeString([],{
+    hour:"2-digit",minute:"2-digit"
+   }):"Time unavailable";
+
+  const status=isLive?
+   "🔴 LIVE":isFinished?"FULL TIME":kickoff;
+
+  const card=document.createElement("div");
+  card.className="match";
+
+  card.innerHTML=`
+   <div class="league">${item.league}</div>
+   <div class="teams">
+    <div class="team">
+     ${home.team.displayName}
+    </div>
+    <div class="score">
+     ${homeScore} - ${awayScore}
+    </div>
+    <div class="team">
+     ${away.team.displayName}
+    </div>
+   </div>
+   <div class="time">${status}</div>
+  `;
+
+  output.appendChild(card);
+ });
+
+ loading.textContent=found?
+  `Showing ${found} matches`:
+  "No matches found for this date. Try another date or refresh.";
+}
+
+loadMatches();
+setInterval(loadMatches,60000);
+</script>
+
+</body>
+</html>
